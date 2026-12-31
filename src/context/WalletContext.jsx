@@ -37,8 +37,8 @@ export function WalletProvider({ children }) {
 
     try {
       setIsMetaMaskInstalled(Boolean(window.ethereum.isMetaMask));
-      const provider = new ethers.providers.Web3Provider(window.ethereum);
-      const accounts = await provider.listAccounts();
+      const provider = new ethers.BrowserProvider(window.ethereum);
+      const accounts = await provider.send('eth_accounts', []);
       const network = await provider.getNetwork();
 
       setWalletAddress(accounts[0] || '');
@@ -60,7 +60,7 @@ export function WalletProvider({ children }) {
       setIsConnecting(true);
       setError('');
 
-      const provider = new ethers.providers.Web3Provider(window.ethereum);
+      const provider = new ethers.BrowserProvider(window.ethereum);
       const accounts = await provider.send('eth_requestAccounts', []);
       const network = await provider.getNetwork();
 

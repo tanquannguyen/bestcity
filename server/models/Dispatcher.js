@@ -45,7 +45,7 @@ const sha512 = function (password, salt) {
         passwordHash: value
     };
 };
-dispatcherSchema.pre('save', function (next) {
+dispatcherSchema.pre('save', function () {
     let dispatcher = this;
     if (dispatcher.isModified('password')) {
         // salt
@@ -59,9 +59,6 @@ dispatcherSchema.pre('save', function (next) {
         let passwordData = sha512(dispatcher.password, salt);
         dispatcher.password = passwordData.passwordHash;
         dispatcher.salt = salt;
-        next();
-    } else {
-        next();
     }
 })
 dispatcherSchema.statics.findByCredentials = async function (email, password) {

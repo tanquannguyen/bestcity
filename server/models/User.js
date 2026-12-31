@@ -68,7 +68,7 @@ const sha512 = function (password, salt) {
         passwordHash: value
     };
 };
-userSchema.pre('save', function (next) {
+userSchema.pre('save', function () {
     let user = this;
     if (user.isModified('password')) {
         // salt
@@ -82,9 +82,6 @@ userSchema.pre('save', function (next) {
         let passwordData = sha512(user.password, salt);
         user.password = passwordData.passwordHash;
         user.salt = salt;
-        next();
-    } else {
-        next();
     }
 })
 userSchema.statics.findByCredentials = async function (email, password) {

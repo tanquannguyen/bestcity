@@ -1,3 +1,4 @@
+import { properties as featuredProperties } from '../properties.mjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -10,60 +11,6 @@ import { FiChevronDown, FiChevronUp } from 'react-icons/fi';
 
 function Home() {
   const [openSections, setOpenSections] = useState({});
-
-  const featuredProperties = [
-    {
-      id: 1,
-      title: 'Luxury Downtown Apartment',
-      price: {
-        usd: 850000,
-        eth: 425, // Example ETH value
-      },
-      location: 'Miami, FL',
-      image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&q=80',
-      roi: '7.2% Annual',
-      metrics: {
-        totalInvestors: 142,
-        funded: '89%',
-        minInvestment: '$10',
-      },
-      status: 'Active Investment'
-    },
-    {
-      id: 2,
-      title: 'Modern Tech District Complex',
-      price: {
-        usd: 1200000,
-        eth: 600,
-      },
-      location: 'Austin, TX',
-      image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=80',
-      roi: '6.8% Annual',
-      metrics: {
-        totalInvestors: 203,
-        funded: '95%',
-        minInvestment: '$10',
-      },
-      status: 'Almost Funded'
-    },
-    {
-      id: 3,
-      title: 'Waterfront Commercial Space',
-      price: {
-        usd: 2100000,
-        eth: 1050,
-      },
-      location: 'Seattle, WA',
-      image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&q=80',
-      roi: '7.5% Annual',
-      metrics: {
-        totalInvestors: 89,
-        funded: '45%',
-        minInvestment: '$10',
-      },
-      status: 'New Listing'
-    }
-  ];
 
   const advantages = [
     {
@@ -234,7 +181,7 @@ function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            Invest and Trade in Real Estate with Cryptocurrency
+            Explore Fractional Real Estate
           </motion.h1>
           <motion.p 
             className="text-xl max-w-2xl mx-auto"
@@ -242,7 +189,7 @@ function Home() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
           >
-            Own fractional shares of premium properties through NFTs. Start investing with as little as $10.
+            Explore how fractional ownership works with sample properties and illustrative prices.
           </motion.p>
         </div>
       </section>
@@ -308,8 +255,8 @@ function Home() {
       {/* Featured Properties */}
       <section className="container">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold mb-4">Featured Investment Opportunities</h2>
-          <p className="text-secondary-600">Curated properties with verified returns and immediate tokenization</p>
+          <h2 className="text-3xl font-bold mb-4">Featured Properties</h2>
+          <p className="text-secondary-600">These example returns are illustrative. No investments are available here.</p>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
@@ -367,7 +314,7 @@ function Home() {
                   to={`/properties/${property.id}`}
                   className="btn w-full flex items-center justify-center"
                 >
-                  Invest Now
+                  View property
                   <FiArrowRight className="ml-2" />
                 </Link>
               </div>

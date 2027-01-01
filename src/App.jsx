@@ -18,6 +18,9 @@ function App() {
     <Router>
       <div className="min-h-screen flex flex-col">
         <Navbar />
+        <p className="bg-slate-900 px-4 py-2 text-center text-sm text-white">
+          BestCity demo · All listings and returns are examples. No investments or payments are available.
+        </p>
         <main className="flex-grow">
           <Routes>
             <Route path="/" element={<Home />} />

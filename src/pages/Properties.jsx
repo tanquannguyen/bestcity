@@ -1,3 +1,4 @@
+import { properties } from '../properties.mjs';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -16,87 +17,6 @@ function Properties() {
     sortBy: 'newest'
   });
 
-  const properties = [
-    {
-      id: 1,
-      title: 'Modern Villa with Pool',
-      price: {
-        usd: 850000,
-        eth: 425
-      },
-      location: 'Beverly Hills, CA',
-      image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&q=80',
-      type: 'villa',
-      roi: '7.2%',
-      metrics: {
-        totalInvestors: 142,
-        funded: '89%',
-        minInvestment: '$10',
-        monthlyIncome: '$520',
-        appreciation: '4.5%'
-      },
-      status: 'Active Investment',
-      features: ['Pool', 'Smart Home', 'Solar Panels'],
-      tokenDetails: {
-        totalTokens: 85000,
-        availableTokens: 9350,
-        tokenPrice: '$10'
-      }
-    },
-    {
-      id: 2,
-      title: 'Luxury Penthouse',
-      price: {
-        usd: 1200000,
-        eth: 600
-      },
-      location: 'Manhattan, NY',
-      image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=800&q=80',
-      type: 'apartment',
-      roi: '6.8%',
-      metrics: {
-        totalInvestors: 203,
-        funded: '95%',
-        minInvestment: '$10',
-        monthlyIncome: '$680',
-        appreciation: '5.2%'
-      },
-      status: 'Almost Funded',
-      features: ['Doorman', 'Gym', 'Terrace'],
-      tokenDetails: {
-        totalTokens: 120000,
-        availableTokens: 6000,
-        tokenPrice: '$10'
-      }
-    },
-    {
-      id: 3,
-      title: 'Waterfront Estate',
-      price: {
-        usd: 2100000,
-        eth: 1050
-      },
-      location: 'Miami Beach, FL',
-      image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?w=800&q=80',
-      type: 'house',
-      roi: '7.5%',
-      metrics: {
-        totalInvestors: 89,
-        funded: '45%',
-        minInvestment: '$10',
-        monthlyIncome: '$1200',
-        appreciation: '6.1%'
-      },
-      status: 'New Listing',
-      features: ['Waterfront', 'Dock', 'Wine Cellar'],
-      tokenDetails: {
-        totalTokens: 210000,
-        availableTokens: 115500,
-        tokenPrice: '$10'
-      }
-    }
-  ];
-
   const handleFilterChange = (key, value) => {
     setFilters(prev => ({ ...prev, [key]: value }));
   };
@@ -113,23 +33,7 @@ function Properties() {
       if (!max && property.price.usd < min) return false;
     }
 
-    if (filters.fundingStatus !== 'all') {
-      const fundedPercentage = parseInt(property.metrics.funded);
-      switch (filters.fundingStatus) {
-        case 'new':
-          if (fundedPercentage > 30) return false;
-          break;
-        case 'active':
-          if (fundedPercentage < 30 || fundedPercentage >= 90) return false;
-          break;
-        case 'almostFunded':
-          if (fundedPercentage < 90) return false;
-          break;
-        default:
-          break
-      }
-    }
-    
+    if (filters.fundingStatus !== 'all' && property.status !== filters.fundingStatus) return false;
     return true;
   });
 
@@ -155,9 +59,11 @@ function Properties() {
       <div className="bg-white shadow">
         <div className="container py-6">
           <div className="flex justify-between items-center">
-            <h1 className="text-3xl font-bold">Investment Properties</h1>
+            <h1 className="text-3xl font-bold">Sample Properties</h1>
             <div className="flex items-center space-x-4">
               <button
+                aria-label="Filter properties"
+                aria-expanded={showFilters}
                 className={`p-2 rounded-md ${showFilters ? 'bg-primary-100 text-primary-600' : 'hover:bg-secondary-100'}`}
                 onClick={() => setShowFilters(!showFilters)}
               >
@@ -237,13 +143,14 @@ function Properties() {
                 </label>
                 <select
                   className="input"
+                  aria-label="Funding Status"
                   value={filters.fundingStatus}
                   onChange={(e) => handleFilterChange('fundingStatus', e.target.value)}
                 >
                   <option value="all">All Statuses</option>
-                  <option value="new">New Listings</option>
-                  <option value="active">Active Funding</option>
-                  <option value="almostFunded">Almost Funded</option>
+                  <option value="New Listing">New Listings</option>
+                  <option value="Active Investment">Active Funding</option>
+                  <option value="Almost Funded">Almost Funded</option>
                 </select>
               </div>
 
@@ -360,10 +267,10 @@ function Properties() {
                     </div>
                   </div>
 
-                  <button className="btn w-full flex items-center justify-center">
-                    Invest Now
+                  <span className="btn w-full flex items-center justify-center">
+                    View property
                     <FiArrowRight className="ml-2" />
-                  </button>
+                  </span>
                 </div>
               </Link>
             </motion.div>

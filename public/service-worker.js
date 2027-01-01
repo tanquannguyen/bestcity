@@ -1,93 +1,101 @@
+// Only public shell files belong here. Never store account pages, API data or sign-in URLs.
+const CACHE = "bestcity-shell-v1";
+const SHELL = ["/manifest.json", "/favicon.ico", "/home.svg", "/logo.svg", "/logo192.png", "/logo512.png"];
+const isBundle = path => /^\/assets\/[a-z0-9._/-]+\.(?:js|css|svg|png|webp|jpe?g|woff2?|mp3|ogg|wasm)$/i.test(path);
 
-    // Based off of https://github.com/pwa-builder/PWABuilder/blob/main/docs/sw.js
+function canStore(response) {
+  return response.status === 200 && !response.redirected &&
+    !response.headers.has("Content-Range") &&
+    !/\b(?:no-store|private)\b/i.test(response.headers.get("Cache-Control") || "") &&
+    !/(?:\*|cookie|authorization)/i.test(response.headers.get("Vary") || "");
+}
 
-    /*
-      Welcome to our basic Service Worker! This Service Worker offers a basic offline experience
-      while also being easily customizeable. You can add in your own code to implement the capabilities
-      listed below, or change anything else you would like.
+// WebKit can accept writes to an empty cache without retaining them after
+// private tabs close. Serialize recovery and retry with the same bytes once.
+let recovery;
+async function save(path, response) {
+  if (!canStore(response)) return;
+  const cache = await caches.open(CACHE);
+  await cache.put(path, response.clone());
+  if ((await cache.keys(path)).length) return;
+  if (!recovery) {
+    recovery = (async () => {
+      const current = await caches.open(CACHE);
+      if (!(await current.keys()).length) await caches.delete(CACHE);
+    })().finally(() => { recovery = undefined; });
+  }
+  await recovery;
+  await (await caches.open(CACHE)).put(path, response);
+}
 
+const read = path => caches.open(CACHE).then(cache => cache.match(path)).catch(() => undefined);
+const fetchPublic = path => fetch(path, {
+  credentials: "omit", redirect: "error", referrerPolicy: "no-referrer", cache: "reload",
+});
 
-      Need an introduction to Service Workers? Check our docs here: https://docs.pwabuilder.com/#/home/sw-intro
-      Want to learn more about how our Service Worker generation works? Check our docs here: https://docs.pwabuilder.com/#/studio/existing-app?id=add-a-service-worker
+async function preload(path) {
+  const response = await fetchPublic(path);
+  if (!/text\/html/i.test(response.headers.get("Content-Type") || "")) await save(path, response);
+}
 
-      Did you know that Service Workers offer many more capabilities than just offline? 
-        - Background Sync: https://microsoft.github.io/win-student-devs/#/30DaysOfPWA/advanced-capabilities/06
-        - Periodic Background Sync: https://web.dev/periodic-background-sync/
-        - Push Notifications: https://microsoft.github.io/win-student-devs/#/30DaysOfPWA/advanced-capabilities/07?id=push-notifications-on-the-web
-        - Badges: https://microsoft.github.io/win-student-devs/#/30DaysOfPWA/advanced-capabilities/07?id=application-badges
-    */
+async function refreshHome() {
+  const home = await fetchPublic("/");
+  if (!canStore(home) || !/text\/html/i.test(home.headers.get("Content-Type") || "")) return;
+  // First visits load before the worker takes control. Save the entry scripts
+  // and styles before switching the offline HTML to a newer build.
+  const html = await home.clone().text();
+  const entries = new Set();
+  for (const match of html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)) {
+    if (isBundle(match[1]) && /\.(js|css)$/.test(match[1])) entries.add(match[1]);
+  }
+  for (const path of entries) {
+    if (!(await read(path))) await preload(path);
+    if (!(await read(path))) return;
+  }
+  await save("/", home);
+}
 
-    const HOSTNAME_WHITELIST = [
-        self.location.hostname,
-        'fonts.gstatic.com',
-        'fonts.googleapis.com',
-        'cdn.jsdelivr.net'
-    ]
+self.addEventListener("install", event => {
+  event.waitUntil(Promise.allSettled([refreshHome(), ...SHELL.map(preload)]));
+});
 
-    // The Util Function to hack URLs of intercepted requests
-    const getFixedUrl = (req) => {
-        var now = Date.now()
-        var url = new URL(req.url)
+self.addEventListener("activate", event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys().catch(() => []);
+    const old = keys.filter(key => key !== CACHE && /^bestcity-shell-v\d+$/.test(key));
+    await Promise.allSettled(old.map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
 
-        // 1. fixed http URL
-        // Just keep syncing with location.protocol
-        // fetch(httpURL) belongs to active mixed content.
-        // And fetch(httpRequest) is not supported yet.
-        url.protocol = self.location.protocol
+self.addEventListener("fetch", event => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin || url.search ||
+      request.headers.has("Authorization") || request.headers.has("Range") ||
+      request.headers.has("RSC") || request.cache === "no-store") return;
 
-        // 2. add query for caching-busting.
-        // Github Pages served with Cache-Control: max-age=600
-        // max-age on mutable content is error-prone, with SW life of bugs can even extend.
-        // Until cache mode of Fetch API landed, we have to workaround cache-busting with query string.
-        // Cache-Control-Bug: https://bugs.chromium.org/p/chromium/issues/detail?id=453190
-        if (url.hostname === self.location.hostname) {
-            url.search += (url.search ? '&' : '?') + 'cache-bust=' + now
-        }
-        return url.href
-    }
-
-    /**
-     *  @Lifecycle Activate
-     *  New one activated when old isnt being used.
-     *
-     *  waitUntil(): activating ====> activated
-     */
-    self.addEventListener('activate', event => {
-      event.waitUntil(self.clients.claim())
-    })
-
-    /**
-     *  @Functional Fetch
-     *  All network requests are being intercepted here.
-     *
-     *  void respondWith(Promise<Response> r)
-     */
-    self.addEventListener('fetch', event => {
-    // Skip some of cross-origin requests, like those for Google Analytics.
-    if (HOSTNAME_WHITELIST.indexOf(new URL(event.request.url).hostname) > -1) {
-        // Stale-while-revalidate
-        // similar to HTTP's stale-while-revalidate: https://www.mnot.net/blog/2007/12/12/stale
-        // Upgrade from Jake's to Surma's: https://gist.github.com/surma/eb441223daaedf880801ad80006389f1
-        const cached = caches.match(event.request)
-        const fixedUrl = getFixedUrl(event.request)
-        const fetched = fetch(fixedUrl, { cache: 'no-store' })
-        const fetchedCopy = fetched.then(resp => resp.clone())
-
-        // Call respondWith() with whatever we get first.
-        // If the fetch fails (e.g disconnected), wait for the cache.
-        // If there’s nothing in cache, wait for the fetch.
-        // If neither yields a response, return offline pages.
-        event.respondWith(
-        Promise.race([fetched.catch(_ => cached), cached])
-            .then(resp => resp || fetched)
-            .catch(_ => { /* eat any errors */ })
-        )
-
-        // Update the cache with the version we fetched (only for ok status)
-        event.waitUntil(
-        Promise.all([fetchedCopy, caches.open("pwa-cache")])
-            .then(([response, cache]) => response.ok && cache.put(event.request, response))
-            .catch(_ => { /* eat any errors */ })
-        )
-    }
-    })
+  const path = url.pathname;
+  if (request.mode === "navigate") {
+    if (path !== "/" && path !== "/index.html") return;
+    const live = fetch(request);
+    event.respondWith(live.catch(async () => (await read("/")) || new Response(
+      "You are offline. Reconnect and try again.",
+      { status: 503, headers: { "Content-Type": "text/plain", "Cache-Control": "no-store" } },
+    )));
+    // Rebuild from an anonymous request only. Never persist the user's HTML.
+    event.waitUntil(live.then(async response => {
+      if (response.ok && !(await read("/"))) await refreshHome();
+    }).catch(() => {}));
+    return;
+  }
+  if (!SHELL.includes(path) && !isBundle(path)) return;
+  const result = read(path).then(async cached => {
+    if (cached) return { response: cached };
+    const response = await fetch(request);
+    if (/text\/html/i.test(response.headers.get("Content-Type") || "")) return { response };
+    return { response, write: save(path, response.clone()) };
+  });
+  event.respondWith(result.then(({ response }) => response));
+  event.waitUntil(result.then(({ write }) => write).catch(() => {}));
+});
